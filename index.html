@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>교실 마피아 — 밤이 찾아왔습니다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --ink:#1B2233; --paper:#EDF3F7; --card:#FFFFFF; --line:#C9D6E0;
+    --accent:#C8323B; --safe:#2E8B63; --gold:#B98A2F; --muted:#5B6B7E;
+  }
+  .theme-night{
+    --ink:#E9EDF9; --paper:#12172B; --card:#1C2340; --line:#323C63;
+    --accent:#E4574F; --safe:#4FC08D; --gold:#E3B95C; --muted:#8B96B8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    font-family:'IBM Plex Sans KR', sans-serif;
+    background:var(--paper); color:var(--ink);
+    transition:background .8s ease, color .8s ease;
+  }
+  #root{min-height:100vh;}
+  .wrap{max-width:760px; margin:0 auto; padding:16px 14px 90px;}
+  .serif{font-family:'Gowun Batang', serif;}
+  h1,h2,h3{font-family:'Gowun Batang', serif; margin:0;}
+  button{
+    font-family:inherit; font-size:16px; border:1.5px solid var(--line);
+    background:var(--card); color:var(--ink); border-radius:12px;
+    padding:12px 16px; cursor:pointer; transition:transform .06s ease;
+  }
+  button:active{transform:scale(.97);}
+  button:disabled{opacity:.4; cursor:default;}
+  button:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
+  .btn-main{background:var(--ink); color:var(--paper); border-color:var(--ink); font-weight:700;}
+  .theme-night .btn-main{background:var(--gold); color:#12172B; border-color:var(--gold);}
+  .btn-danger{background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700;}
+  .btn-ghost{background:transparent;}
+  input,select{
+    font-family:inherit; font-size:17px; padding:12px 14px;
+    border:1.5px solid var(--line); border-radius:12px;
+    background:var(--card); color:var(--ink); width:100%;
+  }
+  input:focus{outline:3px solid var(--gold); outline-offset:1px;}
+  .card{background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px;}
+  .row{display:flex; gap:8px; align-items:center;}
+  .grow{flex:1;}
+  .center{text-align:center;}
+  .muted{color:var(--muted); font-size:13.5px;}
+  .badge{display:inline-block; padding:2px 10px; border-radius:99px; border:1.5px solid var(--line); font-size:12.5px; font-weight:500;}
+  .badge-red{border-color:var(--accent); color:var(--accent);}
+  .badge-safe{border-color:var(--safe); color:var(--safe);}
+
+  /* ── 상단 하늘 배너: 밤/낮 시그니처 ── */
+  .sky{
+    position:relative; overflow:hidden; border-radius:18px; margin-bottom:14px;
+    padding:20px 18px; border:1.5px solid var(--line);
+    background:linear-gradient(160deg,#DCEBF5,#F5FAFD);
+    transition:background 1s ease;
+  }
+  .theme-night .sky{background:linear-gradient(165deg,#0C1024,#1B2452 70%,#25305F);}
+  .sky .orb{
+    position:absolute; right:20px; top:16px; width:52px; height:52px; border-radius:50%;
+    background:#F6C445; box-shadow:0 0 40px 8px rgba(246,196,69,.55);
+    transition:all 1s ease;
+  }
+  .theme-night .sky .orb{
+    background:#F2EFDB; box-shadow:0 0 34px 6px rgba(242,239,219,.35);
+    clip-path:circle(50% at 40% 50%);
+  }
+  .theme-night .sky .orb::after{
+    content:''; position:absolute; left:58%; top:8%; width:70%; height:84%;
+    border-radius:50%; background:#1B2452;
+  }
+  .sky .stars{position:absolute; inset:0; opacity:0; transition:opacity 1s ease;
+    background-image:radial-gradient(1.6px 1.6px at 12% 30%, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 30% 60%, #fff, transparent),
+      radial-gradient(1.8px 1.8px at 48% 22%, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 66% 48%, #fff, transparent),
+      radial-gradient(1.4px 1.4px at 82% 26%, #fff, transparent),
+      radial-gradient(1.1px 1.1px at 55% 72%, #fff, transparent);}
+  .theme-night .sky .stars{opacity:.9;}
+  .sky h2{font-size:22px; position:relative;}
+  .sky .sub{position:relative; margin-top:4px; font-size:14px; color:var(--muted);}
+  .theme-night .sky .sub{color:#AAB4DA;}
+  .theme-night .sky h2{color:#F1F3FF;}
+
+  /* 발표(이야기책) 카드 */
+  .announce{
+    text-align:center; padding:34px 20px; border-radius:18px;
+    border:1.5px solid var(--line); background:var(--card); margin-bottom:14px;
+    animation:fadeUp .7s ease;
+  }
+  .announce h2{font-size:26px; margin-bottom:14px;}
+  .announce p{font-family:'Gowun Batang', serif; font-size:17px; line-height:1.9; margin:4px 0;}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;}}
+
+  /* 역할 카드 (꾹 눌러 확인) */
+  .rolecard{
+    border-radius:18px; border:1.5px solid var(--line); background:var(--card);
+    padding:26px 18px; text-align:center; user-select:none; -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  .rolecard .emoji{font-size:52px;}
+  .rolecard .rname{font-family:'Gowun Batang', serif; font-size:26px; font-weight:700; margin:8px 0 6px;}
+
+  /* 플레이어 선택 그리드 */
+  .pgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:8px;}
+  .pcell{
+    border:1.5px solid var(--line); border-radius:12px; background:var(--card);
+    padding:10px 6px; text-align:center; font-size:14.5px; cursor:pointer; position:relative;
+    overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  }
+  .pcell.sel{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; font-weight:700;}
+  .pcell.dead{opacity:.35; text-decoration:line-through; cursor:default;}
+  .pcell .cnt{position:absolute; top:2px; right:6px; font-size:11.5px; color:var(--accent); font-weight:700;}
+
+  /* 채팅 */
+  .chat{display:flex; flex-direction:column; height:340px;}
+  .chat .msgs{flex:1; overflow-y:auto; padding:8px 4px; display:flex; flex-direction:column; gap:6px;}
+  .msg{max-width:88%; align-self:flex-start;}
+  .msg .who{font-size:11.5px; color:var(--muted); margin-bottom:1px;}
+  .msg .bubble{
+    display:inline-block; background:var(--paper); border:1.5px solid var(--line);
+    border-radius:4px 14px 14px 14px; padding:7px 12px; font-size:15px; line-height:1.5;
+  }
+  .msg.mine{align-self:flex-end; text-align:right;}
+  .msg.mine .bubble{border-radius:14px 4px 14px 14px; background:var(--card); border-color:var(--gold);}
+  .msg.sys .bubble{border-style:dashed; color:var(--muted); font-size:13.5px;}
+  .chat .inputrow{display:flex; gap:6px; padding-top:8px;}
+
+  /* 타이머 */
+  .timer{font-family:'Gowun Batang', serif; font-size:34px; font-weight:700; text-align:center; letter-spacing:2px;}
+  .timer.low{color:var(--accent);}
+
+  /* 선생님 표 */
+  table.god{width:100%; border-collapse:collapse; font-size:13.5px;}
+  table.god th, table.god td{border-bottom:1px solid var(--line); padding:7px 6px; text-align:left;}
+  table.god th{color:var(--muted); font-weight:500; font-size:12px;}
+  tr.dead td{opacity:.4; text-decoration:line-through;}
+
+  .footerbar{
+    position:fixed; left:0; right:0; bottom:0; padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:var(--card); border-top:1.5px solid var(--line);
+    display:flex; gap:8px; justify-content:center; z-index:50;
+  }
+  .code-big{font-family:'Gowun Batang',serif; font-size:44px; letter-spacing:12px; font-weight:700; text-align:center;}
+  .stepper{display:flex; align-items:center; gap:10px;}
+  .stepper button{padding:4px 14px; font-size:18px; border-radius:10px;}
+  .hintbox{border:1.5px dashed var(--gold); border-radius:14px; padding:12px 14px; margin-bottom:12px;
+    font-family:'Gowun Batang',serif; font-size:15.5px;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+</style>
+<script>
+/* ── 자가진단: 문제가 생기면 하얀 화면 대신 원인을 보여줍니다 ── */
+function bootError(title, lines){
+  var el = document.getElementById("root");
+  if (!el) return;
+  el.innerHTML = '<div style="max-width:560px;margin:60px auto;padding:24px;border:2px solid #C8323B;'
+    + 'border-radius:16px;font-family:sans-serif;line-height:1.8;color:#1B2233;background:#fff">'
+    + '<h2 style="margin:0 0 10px">⚠️ ' + title + '</h2>'
+    + lines.map(function(l){ return '<p style="margin:6px 0">' + l + '</p>'; }).join('') + '</div>';
+}
+window.addEventListener("unhandledrejection", function(e){
+  var r = e.reason || {}; var code = r.code || ""; var msg = r.message || String(r);
+  var guide = "";
+  if (code.indexOf("permission-denied") >= 0)
+    guide = "Firestore 보안 규칙이 쓰기를 막고 있어요. (테스트 모드 만료가 가장 흔한 원인)\n\n해결: Firebase 콘솔 → Firestore Database → 규칙 탭에서 allow read, write: if true; 로 바꾸고 '게시'를 누르세요.";
+  else if (code.indexOf("unavailable") >= 0)
+    guide = "Firestore 서버에 연결하지 못했어요. 인터넷 연결이나 방화벽(firestore.googleapis.com 차단 여부)을 확인해 주세요.";
+  else if (msg.indexOf("api-key") >= 0 || msg.indexOf("API key") >= 0)
+    guide = "API 키 설정 문제예요. 키에 'HTTP 리퍼러 제한'이 걸려 있다면 file:// 로 열 때 거부됩니다. GitHub Pages에 올려서 열거나, Google Cloud 콘솔에서 키 제한을 확인하세요.";
+  alert("⚠️ 저장 실패\n\n[" + (code || "오류") + "] " + msg + (guide ? "\n\n" + guide : ""));
+});
+window.addEventListener("error", function(e){
+  if (e.message && document.getElementById("root") && !document.getElementById("root").innerHTML) {
+    bootError("오류가 발생했어요", ["<b>내용:</b> " + e.message,
+      "이 화면을 캡처해서 보여주시면 원인을 찾을 수 있어요."]);
+  }
+});
+window.addEventListener("load", function(){
+  setTimeout(function(){
+    var missing = [];
+    if (typeof React === "undefined") missing.push("React (cdn.jsdelivr.net)");
+    if (typeof Babel === "undefined") missing.push("Babel (cdn.jsdelivr.net)");
+    if (typeof firebase === "undefined") missing.push("Firebase (www.gstatic.com)");
+    if (missing.length) {
+      bootError("필요한 라이브러리를 불러오지 못했어요", [
+        "<b>실패:</b> " + missing.join(", "),
+        "인터넷 연결을 확인하거나, 학교망이라면 해당 주소가 차단되어 있을 수 있어요.",
+        "다른 네트워크(휴대폰 핫스팟)로 한 번 열어보면 차단 여부를 확인할 수 있습니다."]);
+    } else if (document.getElementById("root").innerHTML === "") {
+      bootError("앱이 시작되지 못했어요", [
+        "라이브러리는 정상인데 실행 중 문제가 생겼어요.",
+        "F12 → Console 탭의 빨간 오류를 캡처해서 보여주세요."]);
+    }
+  }, 4000);
+});
+</script>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   ① Firebase 설정 — 원소기호 게임과 같은 프로젝트를 써도 됩니다.
+   Firebase 콘솔 → 프로젝트 설정 → 내 앱 → SDK 설정에서 복사해 붙여넣으세요.
+   (변수 이름은 반드시 firebaseConfig 그대로 두세요!)
+   ═══════════════════════════════════════════════════════════ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBbfgZxVutrbYtuYLhGG8VTD_jQBhCVHGA",
+  authDomain: "element-game-4b45e.firebaseapp.com",
+  projectId: "element-game-4b45e",
+  storageBucket: "element-game-4b45e.firebasestorage.app",
+  messagingSenderId: "448034181816",
+  appId: "1:448034181816:web:b7679498b043ebc9445a4d",
+  measurementId: "G-JEJNTNVLBQ"
+};
+const FB_READY = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("여기에");
+let db = null;
+if (FB_READY) { firebase.initializeApp(firebaseConfig); db = firebase.firestore(); }
+</script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo } = React;
+const now = () => Date.now();
+const TS = () => firebase.firestore.FieldValue.serverTimestamp();
+
+/* ── 역할 정의 ── */
+const ROLES = {
+  mafia:    { name:"마피아", emoji:"🕶️", team:"mafia",
+    desc:"밤마다 동료 마피아와 채팅으로 상의해 한 명을 지목합니다. 낮에는 시민인 척 연기하세요." },
+  police:   { name:"경찰", emoji:"🚔", team:"citizen",
+    desc:"밤마다 한 명을 조사해 마피아인지 아닌지 확인합니다. 결과는 나만 볼 수 있어요." },
+  doctor:   { name:"의사", emoji:"💉", team:"citizen",
+    desc:"밤마다 한 명을 지목해 마피아의 습격으로부터 보호합니다. 자신을 보호할 수도 있어요." },
+  reporter: { name:"기자", emoji:"📰", team:"citizen",
+    desc:"게임 중 단 한 번, 밤에 한 명을 취재하면 다음 날 아침 그 사람의 직업이 모두에게 공개됩니다." },
+  soldier:  { name:"군인", emoji:"🪖", team:"citizen",
+    desc:"마피아의 습격을 한 번 버텨냅니다. 자동으로 발동되니 평소엔 시민처럼 행동하세요." },
+  citizen:  { name:"시민", emoji:"👤", team:"citizen",
+    desc:"특별한 능력은 없지만, 채팅과 투표가 가장 큰 무기입니다. 대화 속 거짓말을 찾아내세요." },
+};
+const R = (role) => ROLES[role] || { name:"?", emoji:"❔", team:"citizen", desc:"" };
+
+/* 인원수에 따른 기본 역할 구성 */
+function defaultComp(n){
+  if (n >= 26) return { mafia:5, police:2, doctor:2, reporter:1, soldier:1 };
+  if (n >= 20) return { mafia:4, police:2, doctor:1, reporter:1, soldier:1 };
+  if (n >= 14) return { mafia:3, police:1, doctor:1, reporter:1, soldier:1 };
+  if (n >= 8)  return { mafia:2, police:1, doctor:1, reporter:0, soldier:0 };
+  return { mafia:1, police:1, doctor:1, reporter:0, soldier:0 };
+}
+const shuffle = (a) => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
+const mode = (arr) => { // 최다 득표 (동률이면 무작위 1명), 빈 배열이면 null
+  if (!arr.length) return null;
+  const c = {}; arr.forEach(v => c[v]=(c[v]||0)+1);
+  const max = Math.max(...Object.values(c));
+  const tops = Object.keys(c).filter(k => c[k]===max);
+  return { id: tops[Math.floor(Math.random()*tops.length)], tie: tops.length>1, counts:c };
+};
+
+/* ── 공용 훅 ── */
+function useRoom(code){
+  const [room, setRoom] = useState(null);
+  useEffect(() => {
+    if (!code) return;
+    return db.collection("rooms").doc(code).onSnapshot(s => setRoom(s.exists ? s.data() : undefined));
+  }, [code]);
+  return room;
+}
+function usePlayers(code){
+  const [players, setPlayers] = useState([]);
+  useEffect(() => {
+    if (!code) return;
+    return db.collection("rooms").doc(code).collection("players").orderBy("joinedAt")
+      .onSnapshot(s => setPlayers(s.docs.map(d => ({ id:d.id, ...d.data() }))));
+  }, [code]);
+  return players;
+}
+function useMsgs(code){
+  const [msgs, setMsgs] = useState([]);
+  useEffect(() => {
+    if (!code) return;
+    return db.collection("rooms").doc(code).collection("msgs")
+      .orderBy("t","desc").limit(80)
+      .onSnapshot(s => setMsgs(s.docs.map(d => ({ id:d.id, ...d.data() })).reverse()));
+  }, [code]);
+  return msgs;
+}
+function useCountdown(endsAt){
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (!endsAt) { setLeft(0); return; }
+    const tick = () => setLeft(Math.max(0, Math.ceil((endsAt - now())/1000)));
+    tick();
+    const iv = setInterval(tick, 500);
+    return () => clearInterval(iv);
+  }, [endsAt]);
+  return left;
+}
+const fmt = (s) => `${String(Math.floor(s/60)).padStart(1,"0")}:${String(s%60).padStart(2,"0")}`;
+
+/* ── 공용 컴포넌트 ── */
+function Sky({ title, sub, night }){
+  return (
+    <div className="sky">
+      <div className="stars"></div>
+      <div className="orb"></div>
+      <h2>{title}</h2>
+      {sub && <div className="sub">{sub}</div>}
+    </div>
+  );
+}
+function Timer({ endsAt }){
+  const left = useCountdown(endsAt);
+  if (!endsAt) return null;
+  return <div className={"timer" + (left <= 15 ? " low" : "")}>{fmt(left)}</div>;
+}
+function PlayerGrid({ players, me, sel, onSel, counts, allowSelf }){
+  return (
+    <div className="pgrid">
+      {players.map(p => {
+        const dead = !p.alive;
+        const self = me && p.id === me.id;
+        const disabled = dead || (self && !allowSelf);
+        return (
+          <div key={p.id}
+            className={"pcell" + (sel===p.id ? " sel":"") + (dead ? " dead":"")}
+            onClick={() => !disabled && onSel && onSel(p.id)}>
+            {counts && counts[p.id] ? <span className="cnt">{counts[p.id]}</span> : null}
+            {p.name}{self ? " (나)" : ""}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+function Chat({ code, ch, me, canWrite, placeholder, label }){
+  const msgs = useMsgs(code).filter(m => m.ch === ch);
+  const [text, setText] = useState("");
+  const boxRef = useRef(null);
+  useEffect(() => { if (boxRef.current) boxRef.current.scrollTop = boxRef.current.scrollHeight; }, [msgs.length]);
+  const send = async () => {
+    const t = text.trim();
+    if (!t || !canWrite) return;
+    setText("");
+    await db.collection("rooms").doc(code).collection("msgs").add({
+      ch, uid: me ? me.id : "teacher", name: me ? me.name : "사회자", text: t.slice(0,200), t: now(), ts: TS()
+    });
+  };
+  return (
+    <div className="chat">
+      {label && <div className="muted" style={{paddingBottom:4}}>{label}</div>}
+      <div className="msgs" ref={boxRef}>
+        {msgs.length === 0 && <div className="msg sys"><span className="bubble">아직 메시지가 없어요. 첫 마디를 남겨보세요.</span></div>}
+        {msgs.map(m => {
+          const mine = me ? m.uid === me.id : m.uid === "teacher";
+          return (
+            <div key={m.id} className={"msg" + (mine ? " mine":"") + (m.uid==="teacher" ? " sys":"")}>
+              {!mine && <div className="who">{m.name}</div>}
+              <span className="bubble">{m.text}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="inputrow">
+        <input value={text} disabled={!canWrite}
+          placeholder={canWrite ? (placeholder || "메시지 입력…") : "지금은 채팅할 수 없어요"}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && send()} />
+        <button className="btn-main" disabled={!canWrite} onClick={send}>전송</button>
+      </div>
+    </div>
+  );
+}
+function Announce({ a }){
+  if (!a) return null;
+  return (
+    <div className="announce">
+      <h2>{a.title}</h2>
+      {(a.lines || []).map((l, i) => <p key={i}>{l}</p>)}
+    </div>
+  );
+}
+
+/* ── 역할 카드: 꾹 눌러야 보임 (옆자리 훔쳐보기 방지) ── */
+function RoleReveal({ me }){
+  const [show, setShow] = useState(false);
+  if (!me || !me.role) return null;
+  const r = R(me.role);
+  return (
+    <div className="rolecard"
+      onPointerDown={() => setShow(true)}
+      onPointerUp={() => setShow(false)}
+      onPointerLeave={() => setShow(false)}
+      onContextMenu={e => e.preventDefault()}>
+      {show ? (
+        <React.Fragment>
+          <div className="emoji">{r.emoji}</div>
+          <div className="rname">{r.name}</div>
+          <div className="muted" style={{maxWidth:420, margin:"0 auto"}}>{r.desc}</div>
+        </React.Fragment>
+      ) : (
+        <React.Fragment>
+          <div className="emoji">🎴</div>
+          <div className="rname">내 역할 확인</div>
+          <div className="muted">이 카드를 <b>꾹 누르고 있는 동안</b>만 보여요. 옆 친구 조심!</div>
+        </React.Fragment>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════ 학생 화면 ═══════════════ */
+function StudentApp({ onBack }){
+  const [code, setCode] = useState(localStorage.getItem("mafia_last_code") || "");
+  const [name, setName] = useState("");
+  const [joinedCode, setJoinedCode] = useState(null);
+  const [myId, setMyId] = useState(null);
+  const [err, setErr] = useState("");
+
+  const room = useRoom(joinedCode);
+  const players = usePlayers(joinedCode);
+  const me = players.find(p => p.id === myId) || null;
+  const day = room ? room.day : 0;
+  const alivePlayers = players.filter(p => p.alive);
+  const phase = room ? room.phase : null;
+  useEffect(() => {
+    document.body.classList.toggle("theme-night", phase === "night" || phase === "verdict");
+  }, [phase]);
+
+  const join = async () => {
+    setErr("");
+    const c = code.trim(); const n = name.trim();
+    if (!/^\d{4}$/.test(c)) { setErr("방 코드는 숫자 4자리예요."); return; }
+    const roomRef = db.collection("rooms").doc(c);
+    const snap = await roomRef.get();
+    if (!snap.exists) { setErr("그 코드의 방을 찾을 수 없어요. 다시 확인해 주세요."); return; }
+    const saved = localStorage.getItem("mafia_pid_" + c);
+    if (saved) { // 재접속
+      const meSnap = await roomRef.collection("players").doc(saved).get();
+      if (meSnap.exists) { setMyId(saved); setJoinedCode(c); localStorage.setItem("mafia_last_code", c); return; }
+    }
+    if (snap.data().phase !== "lobby") { setErr("이미 게임이 시작된 방이에요. 선생님께 말씀드려 주세요."); return; }
+    if (!n) { setErr("이름을 입력해 주세요."); return; }
+    const doc = await roomRef.collection("players").add({
+      name: n.slice(0, 10), role: null, alive: true, joinedAt: now(),
+    });
+    localStorage.setItem("mafia_pid_" + c, doc.id);
+    localStorage.setItem("mafia_last_code", c);
+    setMyId(doc.id); setJoinedCode(c);
+  };
+
+  const setField = (obj) => db.collection("rooms").doc(joinedCode).collection("players").doc(myId).update(obj);
+
+  if (!joinedCode) return (
+    <div className="wrap">
+      <Sky title="교실 마피아" sub="선생님이 알려준 코드로 입장하세요" />
+      <div className="card">
+        <div className="muted" style={{marginBottom:6}}>방 코드 (숫자 4자리)</div>
+        <input inputMode="numeric" maxLength={4} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} placeholder="0000" />
+        <div className="muted" style={{margin:"12px 0 6px"}}>내 이름</div>
+        <input maxLength={10} value={name} onChange={e=>setName(e.target.value)} placeholder="실명 또는 별명" />
+        {err && <div style={{color:"var(--accent)", marginTop:10, fontSize:14}}>{err}</div>}
+        <div className="row" style={{marginTop:14}}>
+          <button className="btn-ghost" onClick={onBack}>← 처음으로</button>
+          <button className="btn-main grow" onClick={join}>입장하기</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (!room || !me) return <div className="wrap center"><div className="card">연결 중…</div></div>;
+
+  /* ── 유령(탈락자) 공통 화면 ── */
+  const GhostPanel = () => (
+    <React.Fragment>
+      <div className="card">
+        <h3 className="serif">👻 유령의 방</h3>
+        <p className="muted">탈락했지만 게임은 계속 볼 수 있어요. 살아있는 사람들에게는 이 대화가 보이지 않아요.</p>
+        {(phase === "day" || phase === "vote") && (
+          <React.Fragment>
+            <p style={{fontSize:14.5, margin:"10px 0 6px"}}><b>유령 투표</b> — 가장 의심되는 사람을 고르면, 투표 시간에 살아있는 친구들에게 <b>익명 힌트</b>로 전달돼요.</p>
+            <PlayerGrid players={alivePlayers} me={me}
+              sel={me.ghostDay === day ? me.ghostTarget : null}
+              onSel={(id) => setField({ ghostTarget:id, ghostDay:day })} />
+          </React.Fragment>
+        )}
+      </div>
+      <div className="card"><Chat code={joinedCode} ch="ghost" me={me} canWrite={true} label="유령 전용 채팅" /></div>
+    </React.Fragment>
+  );
+
+  let body = null;
+
+  if (phase === "lobby") {
+    body = (
+      <div className="card center">
+        <h3 className="serif">입장 완료! 🎉</h3>
+        <p className="muted">선생님이 게임을 시작할 때까지 기다려 주세요.</p>
+        <p style={{marginTop:10}}>현재 <b>{players.length}명</b> 입장</p>
+        <div className="muted" style={{marginTop:8, lineHeight:1.8}}>{players.map(p=>p.name).join(" · ")}</div>
+      </div>
+    );
+  }
+  else if (!me.alive && phase !== "end" && phase !== "morning" && phase !== "verdict") {
+    body = GhostPanel();
+  }
+  else if (phase === "night") {
+    const mafiaTeam = players.filter(p => p.role === "mafia");
+    const myPick = me.nightDay === day ? me.nightTarget : null;
+    const mafiaCounts = {};
+    mafiaTeam.forEach(p => { if (p.alive && p.nightDay === day && p.nightTarget) mafiaCounts[p.nightTarget] = (mafiaCounts[p.nightTarget]||0)+1; });
+
+    if (me.role === "mafia") body = (
+      <React.Fragment>
+        <RoleReveal me={me} />
+        <div className="card">
+          <h3 className="serif">🕶️ 동료 마피아</h3>
+          <p style={{fontSize:15}}>{mafiaTeam.map(p => p.name + (p.alive?"":" (탈락)")).join(" · ")}</p>
+        </div>
+        <div className="card">
+          <h3 className="serif">오늘 밤의 목표</h3>
+          <p className="muted">동료와 상의해서 같은 사람을 고르세요. 표가 갈리면 더 많이 지목된 쪽이 선택돼요.</p>
+          <PlayerGrid players={alivePlayers.filter(p=>p.role!=="mafia")} me={me} sel={myPick} counts={mafiaCounts}
+            onSel={(id) => setField({ nightTarget:id, nightDay:day })} />
+        </div>
+        <div className="card"><Chat code={joinedCode} ch="mafia" me={me} canWrite={me.alive} label="마피아 비밀 채팅 🤫" /></div>
+      </React.Fragment>
+    );
+    else if (me.role === "police") {
+      const done = me.nightDay === day && me.nightTarget;
+      const target = done ? players.find(p => p.id === me.nightTarget) : null;
+      body = (
+        <React.Fragment>
+          <RoleReveal me={me} />
+          <div className="card">
+            <h3 className="serif">🚔 오늘 밤의 조사</h3>
+            {!done ? (
+              <React.Fragment>
+                <p className="muted">한 명을 골라 조사하세요. 한 번 고르면 바꿀 수 없어요.</p>
+                <PlayerGrid players={alivePlayers} me={me} sel={null}
+                  onSel={(id) => { if (confirm("이 사람을 조사할까요? (변경 불가)")) setField({ nightTarget:id, nightDay:day }); }} />
+              </React.Fragment>
+            ) : (
+              <div className="center" style={{padding:"12px 0"}}>
+                <p className="serif" style={{fontSize:18}}>
+                  조사 결과: <b>{target ? target.name : "?"}</b> 님은{" "}
+                  {target && target.role === "mafia"
+                    ? <span style={{color:"var(--accent)"}}>마피아입니다! 🚨</span>
+                    : <span style={{color:"var(--safe)"}}>마피아가 아닙니다 ✅</span>}
+                </p>
+                <p className="muted">이 정보를 낮 토론에서 어떻게 쓸지는 당신의 선택이에요.</p>
+              </div>
+            )}
+          </div>
+        </React.Fragment>
+      );
+    }
+    else if (me.role === "doctor") body = (
+      <React.Fragment>
+        <RoleReveal me={me} />
+        <div className="card">
+          <h3 className="serif">💉 오늘 밤 지킬 사람</h3>
+          <p className="muted">마피아의 습격이 이 사람을 향하면 살려낼 수 있어요. 자신을 골라도 됩니다.</p>
+          <PlayerGrid players={alivePlayers} me={me} allowSelf sel={myPick}
+            onSel={(id) => setField({ nightTarget:id, nightDay:day })} />
+        </div>
+      </React.Fragment>
+    );
+    else if (me.role === "reporter" && !me.reportUsed) body = (
+      <React.Fragment>
+        <RoleReveal me={me} />
+        <div className="card">
+          <h3 className="serif">📰 단독 취재 (게임 중 1회)</h3>
+          <p className="muted">한 명을 취재하면 내일 아침, 그 사람의 직업이 <b>모두에게</b> 공개됩니다. 아껴 뒀다가 결정적 순간에 쓰세요!</p>
+          <PlayerGrid players={alivePlayers} me={me} sel={myPick}
+            onSel={(id) => { if (confirm("정말 오늘 밤 취재할까요? 기회는 단 한 번!")) setField({ nightTarget:id, nightDay:day, reportDay:day }); }} />
+          {myPick && <p className="center" style={{marginTop:10}}>✍️ 취재 수첩에 기록했습니다. 아침을 기다리세요.</p>}
+        </div>
+      </React.Fragment>
+    );
+    else body = (
+      <React.Fragment>
+        <RoleReveal me={me} />
+        <div className="card center" style={{padding:"36px 16px"}}>
+          <div style={{fontSize:44}}>😴</div>
+          <h3 className="serif" style={{margin:"10px 0 6px"}}>깊은 밤입니다</h3>
+          <p className="muted">마을 어딘가에서 누군가 움직이고 있어요…<br/>아침이 밝을 때까지 조용히 기다려 주세요.</p>
+        </div>
+      </React.Fragment>
+    );
+  }
+  else if (phase === "morning" || phase === "verdict") {
+    body = (
+      <React.Fragment>
+        <Announce a={room.announce} />
+        {!me.alive && GhostPanel()}
+      </React.Fragment>
+    );
+  }
+  else if (phase === "day") {
+    body = (
+      <React.Fragment>
+        <Timer endsAt={room.phaseEndsAt} />
+        <div className="card">
+          <Chat code={joinedCode} ch="all" me={me} canWrite={me.alive}
+            label="🏛️ 마을 광장 — 채팅으로 토론하고, 선생님 안내가 있으면 목소리로도 이야기해요" />
+        </div>
+        <RoleReveal me={me} />
+      </React.Fragment>
+    );
+  }
+  else if (phase === "vote") {
+    const myVote = me.voteDay === day ? me.voteTarget : null;
+    body = (
+      <React.Fragment>
+        {room.hint && <div className="hintbox">👻 유령의 속삭임 — 유령들은 <b>{room.hint}</b> 님을 가장 의심하고 있습니다…</div>}
+        <div className="card">
+          <h3 className="serif">🗳️ 최후의 투표</h3>
+          <p className="muted">가장 의심되는 사람 한 명을 고르세요. 마감 전까지 바꿀 수 있어요. 누가 누구를 찍었는지는 공개되지 않아요.</p>
+          <PlayerGrid players={alivePlayers} me={me} sel={myVote}
+            onSel={(id) => setField({ voteTarget:id, voteDay:day })} />
+          {myVote && <p className="center" style={{marginTop:10}}>✅ 투표 완료 (변경 가능)</p>}
+        </div>
+      </React.Fragment>
+    );
+  }
+  else if (phase === "end") {
+    const win = room.winner;
+    body = (
+      <React.Fragment>
+        <div className="announce">
+          <h2>{win === "mafia" ? "🕶️ 마피아의 승리" : "🎉 시민의 승리"}</h2>
+          {(room.announce && room.announce.lines || []).map((l,i)=><p key={i}>{l}</p>)}
+        </div>
+        <div className="card">
+          <h3 className="serif">전체 역할 공개</h3>
+          <table className="god"><tbody>
+            {players.map(p => (
+              <tr key={p.id} className={p.alive ? "" : "dead"}>
+                <td>{p.name}</td><td>{R(p.role).emoji} {R(p.role).name}</td>
+                <td>{p.alive ? "생존" : "탈락"}</td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+      </React.Fragment>
+    );
+  }
+
+  const phaseTitle = {
+    lobby:["대기실","친구들이 모이는 중…"],
+    night:[`${day}번째 밤`,"마을이 잠들었습니다"],
+    morning:["아침","밤사이 일어난 일"],
+    day:[`${day}번째 낮`,"토론 시간"],
+    vote:["투표","운명의 선택"],
+    verdict:["결과 발표",""],
+    end:["게임 종료","수고했어요!"],
+  }[phase] || ["교실 마피아",""];
+
+  return (
+    <div className="wrap">
+      <Sky title={phaseTitle[0]} sub={phaseTitle[1] + (me ? `  ·  ${me.name}` : "")} />
+      {body}
+    </div>
+  );
+}
+
+/* ═══════════════ 선생님(진행자) 화면 ═══════════════ */
+function TeacherApp({ onBack }){
+  const [code, setCode] = useState(localStorage.getItem("mafia_teacher_room") || null);
+  const room = useRoom(code);
+  const players = usePlayers(code);
+  const day = room ? room.day : 0;
+  const alive = players.filter(p => p.alive);
+  const [busy, setBusy] = useState(false);
+  const [comp, setComp] = useState(null); // 역할 구성 (로비에서 조정)
+
+  const phase = room ? room.phase : null;
+  useEffect(() => {
+    document.body.classList.toggle("theme-night", phase === "night" || phase === "verdict");
+  }, [phase]);
+  useEffect(() => { // 인원 변동 시 기본 구성 갱신 (수동 조정 전까지)
+    if (phase === "lobby" && comp === null && players.length >= 6) setComp(defaultComp(players.length));
+  }, [players.length, phase]);
+
+  const roomRef = () => db.collection("rooms").doc(code);
+
+  const createRoom = async () => {
+    const c = String(Math.floor(1000 + Math.random() * 9000));
+    try {
+    await db.collection("rooms").doc(c).set({
+      phase:"lobby", day:0, discussionSec:180, createdAt:now(),
+      announce:null, hint:null, winner:null, phaseEndsAt:null,
+    });
+    localStorage.setItem("mafia_teacher_room", c);
+    setCode(c);
+    } catch (err) {
+      const guide = (err.code||"").includes("permission-denied")
+        ? "\n\nFirestore 규칙이 쓰기를 막고 있어요.\nFirebase 콘솔 → Firestore Database → 규칙에서\nallow read, write: if true; 로 바꾸고 게시하세요."
+        : "";
+      alert("방을 만들지 못했어요.\n[" + (err.code||"오류") + "] " + err.message + guide);
+    }
+  };
+
+  const kick = async (p) => {
+    if (!confirm(`${p.name} 님을 내보낼까요?`)) return;
+    await roomRef().collection("players").doc(p.id).delete();
+  };
+
+  /* ── 게임 시작: 역할 배정 ── */
+  const startGame = async () => {
+    const n = players.length;
+    const c = comp || defaultComp(n);
+    const special = c.mafia + c.police + c.doctor + c.reporter + c.soldier;
+    if (n < 6) { alert("최소 6명은 있어야 게임이 돼요."); return; }
+    if (special > n) { alert("특수 역할 수가 전체 인원보다 많아요. 구성을 줄여 주세요."); return; }
+    if (c.mafia * 2 >= n) { alert("마피아가 너무 많아요! 마피아 수의 2배가 전체 인원보다 적어야 해요."); return; }
+    if (!confirm(`${n}명으로 게임을 시작할까요?\n(마피아 ${c.mafia} · 경찰 ${c.police} · 의사 ${c.doctor} · 기자 ${c.reporter} · 군인 ${c.soldier} · 시민 ${n - special})`)) return;
+    setBusy(true);
+    const bag = [];
+    Object.entries(c).forEach(([role, cnt]) => { for (let i=0;i<cnt;i++) bag.push(role); });
+    while (bag.length < n) bag.push("citizen");
+    const roles = shuffle(bag);
+    const batch = db.batch();
+    players.forEach((p, i) => {
+      batch.update(roomRef().collection("players").doc(p.id), {
+        role: roles[i], alive: true, shield: roles[i] === "soldier",
+        reportUsed: false, nightTarget: null, nightDay: 0,
+        voteTarget: null, voteDay: 0, ghostTarget: null, ghostDay: 0, reportDay: 0,
+      });
+    });
+    batch.update(roomRef(), {
+      phase: "night", day: 1, winner: null, hint: null,
+      announce: { title: "첫 번째 밤이 찾아왔습니다", lines: ["모두 조용히 자신의 태블릿을 확인하세요.", "당신에게 비밀 임무가 주어졌을지도 모릅니다…"] },
+    });
+    await batch.commit();
+    setBusy(false);
+  };
+
+  /* ── 승패 판정 ── */
+  const judge = (ps) => {
+    const m = ps.filter(p => p.alive && p.role === "mafia").length;
+    const o = ps.filter(p => p.alive && p.role !== "mafia").length;
+    if (m === 0) return "citizen";
+    if (m >= o) return "mafia";
+    return null;
+  };
+
+  /* ── 밤 결과 처리 → 아침 ── */
+  const resolveNight = async () => {
+    setBusy(true);
+    const ps = players.map(p => ({ ...p }));
+    const lines = [];
+    const batch = db.batch();
+
+    // 의사 보호
+    const protects = new Set(ps.filter(p => p.role==="doctor" && p.alive && p.nightDay===day && p.nightTarget).map(p => p.nightTarget));
+    // 마피아 습격
+    const picks = ps.filter(p => p.role==="mafia" && p.alive && p.nightDay===day && p.nightTarget).map(p => p.nightTarget);
+    const res = mode(picks);
+    if (!res) lines.push("지난 밤은 이상하리만치 고요했습니다.");
+    else {
+      const t = ps.find(p => p.id === res.id);
+      if (!t || !t.alive) lines.push("지난 밤은 고요하게 지나갔습니다.");
+      else if (protects.has(t.id)) lines.push("누군가 습격당할 뻔했지만, 의사의 손길이 그를 살려냈습니다! 💉");
+      else if (t.role === "soldier" && t.shield) {
+        t.shield = false;
+        batch.update(roomRef().collection("players").doc(t.id), { shield:false });
+        lines.push(`마피아가 습격했지만… 군인이 총격을 버텨냈습니다! 🪖 (${t.name})`);
+      } else {
+        t.alive = false;
+        batch.update(roomRef().collection("players").doc(t.id), { alive:false, deathDay:day, deathBy:"night" });
+        lines.push(`🕯️ ${t.name} 님이 밤사이 희생되었습니다.`);
+        lines.push(`그의 직업은 '${R(t.role).name}'이었습니다.`);
+      }
+    }
+    // 기자 특종
+    const rep = ps.find(p => p.role==="reporter" && p.alive && p.reportDay===day && p.nightTarget);
+    if (rep) {
+      const t2 = ps.find(p => p.id === rep.nightTarget);
+      if (t2) lines.push(`📰 아침 신문 특종! ${t2.name} 님의 직업은 '${R(t2.role).name}'(으)로 밝혀졌습니다!`);
+      batch.update(roomRef().collection("players").doc(rep.id), { reportUsed:true });
+    }
+
+    const win = judge(ps);
+    if (win) {
+      lines.push(win === "mafia" ? "마피아가 마을을 장악했습니다…" : "모든 마피아가 사라졌습니다!");
+      batch.update(roomRef(), { phase:"end", winner:win, announce:{ title:"아침이 밝았습니다", lines }, hint:null });
+    } else {
+      batch.update(roomRef(), { phase:"morning", announce:{ title:`${day}번째 아침이 밝았습니다`, lines }, hint:null });
+    }
+    await batch.commit();
+    setBusy(false);
+  };
+
+  /* ── 낮 토론 시작 ── */
+  const startDay = async () => {
+    await roomRef().update({ phase:"day", phaseEndsAt: now() + (room.discussionSec||180)*1000 });
+  };
+
+  /* ── 토론 마감 → 투표 (유령 힌트 집계) ── */
+  const startVote = async () => {
+    const gp = players.filter(p => !p.alive && p.ghostDay===day && p.ghostTarget).map(p => p.ghostTarget);
+    const res = mode(gp);
+    const t = res ? players.find(p => p.id === res.id) : null;
+    await roomRef().update({ phase:"vote", phaseEndsAt:null, hint: t ? t.name : null });
+  };
+
+  /* ── 투표 마감 → 결과 ── */
+  const resolveVote = async () => {
+    setBusy(true);
+    const ps = players.map(p => ({ ...p }));
+    const votes = ps.filter(p => p.alive && p.voteDay===day && p.voteTarget).map(p => p.voteTarget);
+    const lines = [];
+    const batch = db.batch();
+    const res = mode(votes);
+    if (votes.length) {
+      const counted = Object.entries(res.counts)
+        .map(([id,c]) => ({ name:(ps.find(p=>p.id===id)||{}).name || "?", c }))
+        .sort((a,b) => b.c - a.c).slice(0,4);
+      lines.push("개표 결과 — " + counted.map(v => `${v.name} ${v.c}표`).join(" · "));
+    }
+    if (!res) lines.push("아무도 투표하지 않아, 처형은 없었습니다.");
+    else if (res.tie) lines.push("표가 팽팽하게 갈려, 오늘은 아무도 처형되지 않았습니다.");
+    else {
+      const t = ps.find(p => p.id === res.id);
+      t.alive = false;
+      batch.update(roomRef().collection("players").doc(t.id), { alive:false, deathDay:day, deathBy:"vote" });
+      lines.push(`마을은 ${t.name} 님을 추방하기로 결정했습니다.`);
+      lines.push(t.role === "mafia"
+        ? `그는… 마피아였습니다! 🎯`
+        : `그러나 그는 '${R(t.role).name}'이었습니다… 😢`);
+    }
+    const win = judge(ps);
+    if (win) {
+      lines.push(win === "mafia" ? "남은 마피아가 마을을 장악했습니다…" : "모든 마피아가 사라졌습니다!");
+      batch.update(roomRef(), { phase:"end", winner:win, announce:{ title:"투표 결과", lines }, hint:null });
+    } else {
+      batch.update(roomRef(), { phase:"verdict", announce:{ title:"투표 결과", lines }, hint:null });
+    }
+    await batch.commit();
+    setBusy(false);
+  };
+
+  const nextNight = async () => {
+    await roomRef().update({
+      phase:"night", day: day+1, hint:null,
+      announce:{ title:`${day+1}번째 밤이 찾아왔습니다`, lines:["마을이 다시 잠듭니다.", "모두 자신의 태블릿을 확인하세요."] },
+    });
+  };
+
+  const addMinute = async () => roomRef().update({ phaseEndsAt: (room.phaseEndsAt || now()) + 60000 });
+
+  /* ── 같은 멤버로 새 게임 (채팅 정리 포함) ── */
+  const resetGame = async () => {
+    if (!confirm("같은 멤버로 새 게임을 준비할까요? (채팅 기록 삭제)")) return;
+    setBusy(true);
+    const msgs = await roomRef().collection("msgs").get();
+    let batch = db.batch(); let i = 0;
+    for (const d of msgs.docs) { batch.delete(d.ref); if (++i % 400 === 0) { await batch.commit(); batch = db.batch(); } }
+    players.forEach(p => batch.update(roomRef().collection("players").doc(p.id), {
+      role:null, alive:true, shield:false, reportUsed:false,
+      nightTarget:null, nightDay:0, voteTarget:null, voteDay:0, ghostTarget:null, ghostDay:0, reportDay:0,
+    }));
+    batch.update(roomRef(), { phase:"lobby", day:0, winner:null, announce:null, hint:null, phaseEndsAt:null });
+    await batch.commit();
+    setBusy(false);
+  };
+
+  const newRoom = () => {
+    if (!confirm("이 방을 떠나고 새 방을 만들까요?")) return;
+    localStorage.removeItem("mafia_teacher_room");
+    setCode(null); setComp(null);
+  };
+
+  if (!code) return (
+    <div className="wrap">
+      <Sky title="진행자 모드" sub="새 게임 방을 만들어 학생들을 초대하세요" />
+      <div className="card center" style={{padding:"30px 16px"}}>
+        <p className="muted" style={{marginBottom:14}}>방을 만들면 4자리 코드가 생겨요.<br/>학생들은 그 코드로 입장합니다.</p>
+        <button className="btn-main" style={{fontSize:18, padding:"14px 30px"}} onClick={createRoom}>🏠 새 방 만들기</button>
+      </div>
+      <div className="center"><button className="btn-ghost" onClick={onBack}>← 처음으로</button></div>
+    </div>
+  );
+
+  if (!room) return <div className="wrap center"><div className="card">방 정보를 불러오는 중…</div></div>;
+
+  const c = comp || defaultComp(Math.max(players.length, 6));
+  const special = c.mafia + c.police + c.doctor + c.reporter + c.soldier;
+  const Stepper = ({ k, label }) => (
+    <div className="row" style={{justifyContent:"space-between", padding:"5px 0"}}>
+      <span>{R(k).emoji} {label}</span>
+      <span className="stepper">
+        <button onClick={() => setComp({ ...c, [k]: Math.max(0, c[k]-1) })}>−</button>
+        <b style={{minWidth:22, textAlign:"center"}}>{c[k]}</b>
+        <button onClick={() => setComp({ ...c, [k]: c[k]+1 })}>＋</button>
+      </span>
+    </div>
+  );
+
+  /* 진행 상황 요약 */
+  const acted = {
+    mafia: alive.filter(p=>p.role==="mafia" && p.nightDay===day && p.nightTarget).length,
+    mafiaAll: alive.filter(p=>p.role==="mafia").length,
+    voted: alive.filter(p=>p.voteDay===day && p.voteTarget).length,
+  };
+
+  let panel = null, footer = null;
+
+  if (phase === "lobby") {
+    panel = (
+      <React.Fragment>
+        <div className="card center">
+          <div className="muted">학생 입장 코드</div>
+          <div className="code-big">{code}</div>
+          <div className="muted">칠판이나 화면에 크게 보여 주세요</div>
+        </div>
+        <div className="card">
+          <h3 className="serif" style={{marginBottom:8}}>역할 구성 <span className="muted">(입장 {players.length}명 · 시민 {Math.max(0, players.length - special)}명)</span></h3>
+          <Stepper k="mafia" label="마피아" />
+          <Stepper k="police" label="경찰" />
+          <Stepper k="doctor" label="의사" />
+          <Stepper k="reporter" label="기자" />
+          <Stepper k="soldier" label="군인" />
+        </div>
+        <div className="card">
+          <h3 className="serif" style={{marginBottom:8}}>입장한 학생 ({players.length})</h3>
+          <div className="pgrid">
+            {players.map(p => <div key={p.id} className="pcell" onClick={() => kick(p)}>{p.name} ✕</div>)}
+          </div>
+          <p className="muted" style={{marginTop:8}}>이름을 누르면 내보낼 수 있어요.</p>
+        </div>
+      </React.Fragment>
+    );
+    footer = <button className="btn-main grow" disabled={busy || players.length < 6} onClick={startGame}>🌙 게임 시작</button>;
+  }
+  else if (phase === "night") {
+    panel = (
+      <div className="card">
+        <h3 className="serif">🌙 밤 진행 중</h3>
+        <p className="muted">마피아 지목 {acted.mafia}/{acted.mafiaAll} · 학생들이 임무를 마치면 아침을 여세요.</p>
+      </div>
+    );
+    footer = <button className="btn-main grow" disabled={busy} onClick={resolveNight}>🌅 밤 결과 발표</button>;
+  }
+  else if (phase === "morning") {
+    panel = <Announce a={room.announce} />;
+    footer = <button className="btn-main grow" onClick={startDay}>💬 낮 토론 시작 ({Math.round((room.discussionSec||180)/60)}분)</button>;
+  }
+  else if (phase === "day") {
+    panel = (
+      <React.Fragment>
+        <Timer endsAt={room.phaseEndsAt} />
+        <div className="card"><Chat code={code} ch="all" me={null} canWrite={true} label="마을 광장 (사회자로 참여 가능)" /></div>
+      </React.Fragment>
+    );
+    footer = (
+      <React.Fragment>
+        <button onClick={addMinute}>＋1분</button>
+        <button className="btn-main grow" onClick={startVote}>🗳️ 토론 마감, 투표 시작</button>
+      </React.Fragment>
+    );
+  }
+  else if (phase === "vote") {
+    panel = (
+      <div className="card">
+        <h3 className="serif">🗳️ 투표 진행 중</h3>
+        <p className="muted">투표 {acted.voted}/{alive.length} 명 완료{room.hint ? ` · 👻 유령 힌트: ${room.hint}` : ""}</p>
+      </div>
+    );
+    footer = <button className="btn-main grow" disabled={busy} onClick={resolveVote}>📢 투표 마감</button>;
+  }
+  else if (phase === "verdict") {
+    panel = <Announce a={room.announce} />;
+    footer = <button className="btn-main grow" onClick={nextNight}>🌙 다음 밤으로</button>;
+  }
+  else if (phase === "end") {
+    panel = (
+      <div className="announce">
+        <h2>{room.winner === "mafia" ? "🕶️ 마피아의 승리" : "🎉 시민의 승리"}</h2>
+        {(room.announce && room.announce.lines || []).map((l,i)=><p key={i}>{l}</p>)}
+      </div>
+    );
+    footer = (
+      <React.Fragment>
+        <button onClick={newRoom}>새 방 만들기</button>
+        <button className="btn-main grow" disabled={busy} onClick={resetGame}>🔁 같은 멤버로 새 게임</button>
+      </React.Fragment>
+    );
+  }
+
+  return (
+    <div className="wrap">
+      <Sky title={`진행자 · 방 ${code}`} sub={`${{lobby:"대기실", night:`${day}번째 밤`, morning:"아침", day:`${day}번째 낮`, vote:"투표", verdict:"결과", end:"게임 종료"}[phase] || ""} · 생존 ${alive.length}/${players.length}`} />
+      {panel}
+      {phase !== "lobby" && (
+        <div className="card">
+          <h3 className="serif" style={{marginBottom:6}}>신의 시점 👁️ <span className="muted">(빔프로젝터에 띄우지 마세요!)</span></h3>
+          <table className="god">
+            <thead><tr><th>이름</th><th>역할</th><th>밤 지목</th><th>투표</th></tr></thead>
+            <tbody>
+              {players.map(p => {
+                const nt = p.nightDay===day && p.nightTarget ? (players.find(x=>x.id===p.nightTarget)||{}).name : "";
+                const vt = p.voteDay===day && p.voteTarget ? (players.find(x=>x.id===p.voteTarget)||{}).name : "";
+                return (
+                  <tr key={p.id} className={p.alive ? "" : "dead"}>
+                    <td>{p.name}</td>
+                    <td>{R(p.role).emoji} {R(p.role).name}</td>
+                    <td>{nt}</td><td>{vt}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="footerbar">{footer}</div>
+    </div>
+  );
+}
+
+/* ═══════════════ 첫 화면 & 설정 안내 ═══════════════ */
+function Rules(){
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="card">
+      <button className="btn-ghost" style={{width:"100%", textAlign:"left"}} onClick={()=>setOpen(!open)}>
+        📖 게임 규칙 한눈에 보기 {open ? "▲" : "▼"}
+      </button>
+      {open && (
+        <div style={{fontSize:14.5, lineHeight:1.8, paddingTop:8}}>
+          <p><b>흐름</b> — 밤(비밀 임무) → 아침(결과 발표) → 낮(채팅 토론) → 투표(추방) 반복</p>
+          <p><b>승리</b> — 시민팀: 마피아를 모두 찾아내면 승리 · 마피아팀: 마피아 수가 시민 수와 같아지면 승리</p>
+          <p><b>역할</b> — 🕶️마피아(밤마다 습격) · 🚔경찰(정체 조사) · 💉의사(보호) · 📰기자(1회 직업 폭로) · 🪖군인(습격 1회 방어) · 👤시민(토론과 투표)</p>
+          <p><b>유령</b> — 탈락해도 유령 채팅방에서 관전하고, 익명 힌트 투표로 게임에 계속 참여해요.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+function Setup(){
+  return (
+    <div className="wrap">
+      <Sky title="⚙️ 처음 한 번만 설정이 필요해요" sub="Firebase 연결" />
+      <div className="card" style={{lineHeight:1.9, fontSize:15}}>
+        <p>1. <b>console.firebase.google.com</b> 에서 프로젝트를 열어요. (원소기호 게임 프로젝트 재사용 가능!)</p>
+        <p>2. <b>Firestore Database</b>를 만들고 <b>테스트 모드</b>로 시작해요.</p>
+        <p>3. 프로젝트 설정 → 내 앱 → <b>SDK 설정 및 구성</b>에서 <code>firebaseConfig</code> 값을 복사해요.</p>
+        <p>4. 이 HTML 파일을 열어 상단의 <code>firebaseConfig</code> 부분에 붙여넣고 저장해요.</p>
+        <p className="muted">※ 변수 이름은 반드시 <code>firebaseConfig</code> 그대로! (지난번 원소기호 게임 때처럼요 😉)</p>
+      </div>
+    </div>
+  );
+}
+function Home({ go }){
+  useEffect(() => { document.body.classList.add("theme-night"); return () => document.body.classList.remove("theme-night"); }, []);
+  return (
+    <div className="wrap">
+      <div className="sky" style={{padding:"46px 20px", textAlign:"center"}}>
+        <div className="stars"></div>
+        <div className="orb"></div>
+        <h1 style={{fontSize:34, position:"relative", color:"#F1F3FF"}}>교실 마피아</h1>
+        <div className="sub serif" style={{fontSize:16, marginTop:8}}>밤이 찾아왔습니다. 조용한 교실, 뜨거운 추리.</div>
+      </div>
+      <div className="row" style={{marginBottom:12}}>
+        <button className="btn-main grow" style={{padding:"22px 10px", fontSize:18}} onClick={() => go("student")}>🎒 학생으로 참가</button>
+        <button className="grow" style={{padding:"22px 10px", fontSize:18}} onClick={() => go("teacher")}>🧑‍🏫 선생님 (진행)</button>
+      </div>
+      <Rules />
+    </div>
+  );
+}
+function App(){
+  const [view, setView] = useState("home");
+  if (!FB_READY) return <Setup />;
+  if (view === "teacher") return <TeacherApp onBack={() => setView("home")} />;
+  if (view === "student") return <StudentApp onBack={() => setView("home")} />;
+  return <Home go={setView} />;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
